@@ -1,9 +1,8 @@
-
 package com.example.employeemanagement.service;
 
 import com.example.employeemanagement.dto.AuthRequest;
-import com.example.employeemanagement.dto.AuthResponse;
 import com.example.employeemanagement.entity.RefreshToken;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -27,7 +26,7 @@ public class AuthService {
         this.refreshTokenService = refreshTokenService;
     }
 
-    public AuthResponse login(AuthRequest request) {
+    public AuthTokens login(AuthRequest request) {
 
         Authentication authentication =
                 authenticationManager.authenticate(
@@ -45,29 +44,26 @@ public class AuthService {
                         authentication.getName()
                 );
 
-        return new AuthResponse(accessToken, refreshToken);
+        return new AuthTokens(accessToken, refreshToken);
     }
 
     @Transactional
-    public AuthResponse refresh(String rawRefreshToken) {
+    public AuthTokens refresh(String rawRefreshToken) {
 
         RefreshToken oldToken =
                 refreshTokenService.validateRefreshToken(rawRefreshToken);
 
         String username = oldToken.getUsername();
 
-        // Consume the old refresh token.
         refreshTokenService.revokeToken(oldToken);
 
-        // Generate a new access token.
         String newAccessToken =
                 jwtService.generateToken(username);
 
-        // Generate a new refresh token.
         String newRefreshToken =
                 refreshTokenService.createRefreshToken(username);
 
-        return new AuthResponse(
+        return new AuthTokens(
                 newAccessToken,
                 newRefreshToken
         );

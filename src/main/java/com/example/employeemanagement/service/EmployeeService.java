@@ -33,12 +33,14 @@ public class EmployeeService {
     private final EmployeeAuditRepository auditRepository;
     private final DepartmentRepository departmentRepository;
     private final EmailService emailService;
+    private final ActivityLogService activityLogService;
 
-    public EmployeeService(EmployeeRepository employeeRepository, EmployeeAuditRepository auditRepository, DepartmentRepository departmentRepository, EmailService emailService) {
+    public EmployeeService(EmployeeRepository employeeRepository, EmployeeAuditRepository auditRepository, DepartmentRepository departmentRepository, EmailService emailService, ActivityLogService activityLogService) {
         this.employeeRepository = employeeRepository;
         this.auditRepository = auditRepository;
         this.departmentRepository = departmentRepository;
         this.emailService = emailService;
+        this.activityLogService = activityLogService;
     }
 
     // Create Employee
@@ -66,6 +68,12 @@ public class EmployeeService {
         employee.setJoiningDate(request.joiningDate());
 
         Employee savedEmployee = employeeRepository.save(employee);
+
+        activityLogService.logActivity(
+                "EMPLOYEE_CREATED",
+                "New employee created: " + savedEmployee.getFirstName()
+                        + " " + savedEmployee.getLastName()
+        );
         
         EmployeeAudit audit = new EmployeeAudit(
                 "EMPLOYEE_CREATED",
@@ -112,14 +120,6 @@ public class EmployeeService {
         return mapToResponse(savedEmployee);
     }
 
-    // Get All Employees
-    @PreAuthorize("hasRole('ADMIN')")
-    public Page<EmployeeResponse> getAllEmployees(Pageable pageable) {
-
-        return employeeRepository.findAll(pageable)
-                .map(this::mapToResponse);
-    }
-
     // Get Employee By ID
     @PreAuthorize("hasRole('ADMIN') or @currentUserService.getCurrentEmployeeId() == #p0")
     public EmployeeResponse getEmployeeById(Long id) {
@@ -149,6 +149,12 @@ public class EmployeeService {
 
         Employee updatedEmployee = employeeRepository.save(employee);
 
+        activityLogService.logActivity(
+                "EMPLOYEE_UPDATED",
+                "Employee updated: " + employee.getFirstName()
+                        + " " + employee.getLastName()
+        );
+
         return mapToResponse(updatedEmployee);
     }
 
@@ -159,6 +165,11 @@ public class EmployeeService {
         if (!employeeRepository.existsById(id)) {
             throw new RuntimeException("Employee not found: " + id);
         }
+
+        activityLogService.logActivity(
+                "EMPLOYEE_DELETED",
+                "Employee deleted with ID: " + id
+        );
 
         employeeRepository.deleteById(id);
     }
@@ -196,17 +207,26 @@ public class EmployeeService {
                 .toList();
     }
 
+
     @PreAuthorize("hasRole('ADMIN')")
-    public Page<EmployeeResponse> filterEmployees(
+    public Page<EmployeeResponse> searchAndFilterEmployees(
+            String name,
             String department,
             Double minSalary,
             Double maxSalary,
             Pageable pageable) {
 
         return employeeRepository
-                .filterEmployees(department, minSalary, maxSalary, pageable)
+                .searchAndFilterEmployees(
+                        name,
+                        department,
+                        minSalary,
+                        maxSalary,
+                        pageable
+                )
                 .map(this::mapToResponse);
     }
+
 
     private Department getDepartmentById(Long departmentId) {
 

@@ -34,20 +34,6 @@ public class EmployeeController {
         return employeeService.saveEmployee(request);
     }
 
-    // Get All Employees
-    @GetMapping
-    public ResponseEntity<Page<EmployeeResponse>> getAllEmployees(
-            @PageableDefault(
-                    size = 10,
-                    sort = "id",
-                    direction = Sort.Direction.ASC
-            ) Pageable pageable) {
-
-        return ResponseEntity.ok(
-                employeeService.getAllEmployees(pageable)
-        );
-    }
-
     // Get Employee By ID
     @GetMapping("/{id}")
     public EmployeeResponse getEmployeeById(@PathVariable Long id) {
@@ -80,19 +66,24 @@ public class EmployeeController {
         );
     }
 
-
-    @GetMapping("/filter")
-    public ResponseEntity<Page<EmployeeResponse>> filterEmployees(
+    @GetMapping
+    public ResponseEntity<Page<EmployeeResponse>> searchAndFilterEmployees(
+            @RequestParam(required = false) String name,
             @RequestParam(required = false) String department,
             @RequestParam(required = false) Double minSalary,
             @RequestParam(required = false) Double maxSalary,
             Pageable pageable) {
 
         return ResponseEntity.ok(
-                employeeService.filterEmployees(
-                        department, minSalary, maxSalary, pageable
+                employeeService.searchAndFilterEmployees(
+                        name,
+                        department,
+                        minSalary,
+                        maxSalary,
+                        pageable
                 )
         );
     }
+
 
 }

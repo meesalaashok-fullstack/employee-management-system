@@ -38,19 +38,24 @@ class EmployeeServiceTest {
     private EmailService emailService;
 
     @Test
-    void shouldGetAllEmployees() {
+    void shouldSearchAndFilterEmployees() {
 
         Pageable pageable = Pageable.unpaged();
 
         Page<Employee> employeePage =
                 new PageImpl<>(List.of());
 
-        Mockito.when(employeeRepository.findAll(pageable))
-                .thenReturn(employeePage);
+        Mockito.when(employeeRepository.searchAndFilterEmployees(
+                null, null, null, null, pageable
+        )).thenReturn(employeePage);
 
-        employeeService.getAllEmployees(pageable);
+        employeeService.searchAndFilterEmployees(
+                null, null, null, null, pageable
+        );
 
-        Mockito.verify(employeeRepository).findAll(pageable);
+        Mockito.verify(employeeRepository).searchAndFilterEmployees(
+                null, null, null, null, pageable
+        );
     }
 
     @Test
